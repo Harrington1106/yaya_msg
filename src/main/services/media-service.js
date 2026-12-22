@@ -372,6 +372,9 @@ function getClipErrorMessage(error, timedOut = false) {
     if (/invalid data|could not find codec|unsupported/.test(message)) {
         return '无法解析视频源，请重新打开回放后重试';
     }
+    if (/protocol .* not on whitelist/.test(message)) {
+        return '无法解析视频源：系统代理与 FFmpeg 协议白名单冲突，请检查 HTTP_PROXY 设置';
+    }
 
     return '切片失败，请重新打开回放后重试';
 }
@@ -669,7 +672,7 @@ function convertCompatVod(sourceUrl, outputPath, cacheKey) {
                 '-reconnect_on_network_error', '1',
                 '-reconnect_on_http_error', '429,5xx',
                 '-reconnect_delay_max', '5',
-                '-protocol_whitelist', 'file,http,https,tcp,tls,crypto,rtmp,rtmps'
+                '-protocol_whitelist', 'file,http,https,tcp,tls,crypto,rtmp,rtmps,httpproxy'
             ])
             .outputOptions([
                 '-y',
@@ -1371,7 +1374,7 @@ function startRecord(event, {
     );
     const isRtmpSource = /^rtmps?:\/\//i.test(sourceUrl);
     const recordInputOptions = [
-        '-protocol_whitelist', 'file,http,https,tcp,tls,crypto,rtmp,rtmps',
+        '-protocol_whitelist', 'file,http,https,tcp,tls,crypto,rtmp,rtmps,httpproxy',
         '-rw_timeout', String(CLIP_READ_TIMEOUT_US)
     ];
     if (!isRtmpSource) {
@@ -1715,7 +1718,7 @@ async function clipVod(event, { url, fileName, startTime, duration, taskId, save
     const remoteHttp = /^https?:\/\//i.test(sourceUrl);
     const inputOptions = [
         '-rw_timeout', String(CLIP_READ_TIMEOUT_US),
-        '-protocol_whitelist', 'file,http,https,tcp,tls,crypto,rtmp,rtmps'
+        '-protocol_whitelist', 'file,http,https,tcp,tls,crypto,rtmp,rtmps,httpproxy'
     ];
 
     if (!remoteHls) {
@@ -2284,7 +2287,7 @@ function downloadVod(event, { url, fileName, taskId, savePath }) {
     }
 
     const runDirectFfmpegDownload = (targetUrl, existingTask = null) => {
-        const inputOptions = ['-protocol_whitelist', 'file,http,https,tcp,tls,crypto,rtmp,rtmps'];
+        const inputOptions = ['-protocol_whitelist', 'file,http,https,tcp,tls,crypto,rtmp,rtmps,httpproxy'];
         if (isRemoteHlsUrl(targetUrl)) {
             inputOptions.push('-http_persistent', '1', '-http_multiple', '1');
         }
